@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nodejs-neeraj
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nodejs-neeraj
+  template:
+    metadata:
+      labels:
+        app: nodejs-neeraj
+    spec:
+      containers:
+      - name: nodejs-neeraj
+        image: paulbouwer/hello-kubernetes:1.11
+        ports:
+        - containerPort: 8080
+        env:
+        - name: MESSAGE
+          value: "Node.js App Running on AWS EKS (MERIMARAJI)"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nodejs-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: nodejs-neeraj
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 8080

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pathnex-oom
+  namespace: dev
+spec:
+  containers:
+  - name: pathnex-memory-hog
+    image: python:alpine
+    command: ["python3", "-c", "import time; data = 'X' * (100 * 1024 * 1024); time.sleep(300)"]
+    resources:
+      requests:
+        memory: "50Mi"
+      limits:
+        memory: "80Mi"
