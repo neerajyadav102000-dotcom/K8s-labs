@@ -1,0 +1,104 @@
+# Backend Tier: Redis Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-backend
+  namespace: dev
+  labels:
+    app: redis
+    tier: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+      tier: backend
+  template:
+    metadata:
+      labels:
+        app: redis
+        tier: backend
+    spec:
+      containers:
+      - name: redis
+        image: redis:7-alpine
+        ports:
+        - containerPort: 6379
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "250m"
+            memory: "256Mi"
+---
+# Backend Service: ClusterIP (Internal Only)
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-svc
+  namespace: dev
+spec:
+  type: ClusterIP
+  selector:
+    app: redis
+    tier: backend
+  ports:
+  - protocol: TCP
+    port: 6379
+    targetPort: 6379
+---
+# Frontend Tier: Web App Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pathnex-frontend
+  namespace: dev
+  labels:
+    app: frontend
+    tier: web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend
+      tier: web
+  template:
+    metadata:
+      labels:
+        app: frontend
+        tier: web
+    spec:
+      containers:
+      - name: web-frontend
+        image: nginx:alpine
+        ports:
+        - containerPort: 80
+        env:
+        - name: REDIS_HOST
+          value: "redis-svc"
+        - name: REDIS_PORT
+          value: "6379"
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "250m"
+            memory: "256Mi"
+---
+# Frontend Service: AWS LoadBalancer (Public Internet Access)
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-lb-svc
+  namespace: dev
+spec:
+  type: LoadBalancer
+  selector:
+    app: frontend
+    tier: web
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 80
