@@ -1,0 +1,127 @@
+# 1. FRONTEND DEPLOYMENT + LOADBALANCER SERVICE
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pathnex-frontend
+  namespace: dev
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      tier: frontend
+  template:
+    metadata:
+      labels:
+        tier: frontend
+    spec:
+      containers:
+      - name: web
+        image: nginx:alpine
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: "50m"
+            memory: "64Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-lb-svc
+  namespace: dev
+spec:
+  type: LoadBalancer
+  selector:
+    tier: frontend
+  ports:
+  - name: http
+    port: 80
+    targetPort: 80
+    nodePort: 30080
+---
+# 2. BACKEND DEPLOYMENT + CLUSTERIP SERVICE
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pathnex-backend
+  namespace: dev
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      tier: backend
+  template:
+    metadata:
+      labels:
+        tier: backend
+    spec:
+      containers:
+      - name: api
+        image: nginx:alpine
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: "50m"
+            memory: "64Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-clusterip-svc
+  namespace: dev
+spec:
+  type: ClusterIP
+  selector:
+    tier: backend
+  ports:
+  - port: 8080
+    targetPort: 80
+---
+# 3. DATABASE PODS + HEADLESS SERVICE (clusterIP: None)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pathnex-db
+  namespace: dev
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      tier: database
+  template:
+    metadata:
+      labels:
+        tier: database
+    spec:
+      containers:
+      - name: db
+        image: busybox:1.36
+        command: ["sh", "-c", "sleep 3600"]
+        resources:
+          requests:
+            cpu: "25m"
+            memory: "32Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-headless-svc
+  namespace: dev
+spec:
+  clusterIP: None
+  selector:
+    tier: database
+  ports:
+  - port: 5432
+    targetPort: 5432
+---
+# 4. EXTERNALNAME SERVICE (Maps internal K8s DNS to external RDS/endpoint)
+apiVersion: v1
+kind: Service
+metadata:
+  name: external-rds-svc
+  namespace: dev
+spec:
+  type: ExternalName
+  externalName: prod-db.cluster-xyz.ap-south-1.rds.amazonaws.com
