@@ -18,7 +18,7 @@ spec:
         - name: nodejs-pathnex
           image: paulbouwer/hello-kubernetes:1.11
           ports:
-            - containerPort: 8080
+            - containersPort: 8080
           env:
             - name: MESSAGE
               value: "GitOps Live: Pathnex Node.js App Deployed via ArgoCD on AWS EKS (MERIMARAJI)!"
