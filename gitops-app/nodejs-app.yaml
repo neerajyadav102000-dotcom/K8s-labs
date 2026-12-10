@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: nodejs-pathnex
-          image: paulbouwer/hello-kubernetes:1.11
+          image: paulbouwer/hello-kubernetes:v99 #1.11
           ports:
             - containersPort: 8080
           env:
