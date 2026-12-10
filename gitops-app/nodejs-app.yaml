@@ -33,6 +33,6 @@ spec:
     app: nodejs-pathnex
   ports:
     - protocol: TCP
-      port: 801
+      port: 80
       targetPort: 8080
       nodePort: 30090
