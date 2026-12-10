@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nodejs-pathnex
+  labels:
+    app: nodejs-pathnex
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nodejs-pathnex
+  template:
+    metadata:
+      labels:
+        app: nodejs-pathnex
+    spec:
+      containers:
+        - name: nodejs-pathnex
+          image: paulbouwer/hello-kubernetes:1.11
+          ports:
+            - containerPort: 8080
+          env:
+            - name: MESSAGE
+              value: "GitOps Live: Pathnex Node.js App Deployed via ArgoCD on AWS EKS (MERIMARAJI)!"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nodejs-pathnex-service
+spec:
+  type: NodePort
+  selector:
+    app: nodejs-pathnex
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8080
+      nodePort: 30090
