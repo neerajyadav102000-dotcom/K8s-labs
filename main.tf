@@ -119,6 +119,28 @@ resource "aws_eks_node_group" "merimaraji_1" {
   depends_on = [aws_eks_cluster.merimaraji]
 }
 
+# 3B. SECURITY GROUP RULES (PREVENT CSI / COREDNS / NODEPORT TIMEOUTS)
+
+resource "aws_security_group_rule" "vpc_internal_all" {
+  type              = "ingress"
+  from_port         = 0
+  to_port           = 0
+  protocol          = "-1"
+  cidr_blocks       = ["172.31.0.0/16"]
+  security_group_id = "sg-079e9d05fd359830c"
+  description       = "Allow all internal VPC traffic between EKS control plane and worker nodes"
+}
+
+resource "aws_security_group_rule" "nodeport_access" {
+  type              = "ingress"
+  from_port         = 30000
+  to_port           = 32767
+  protocol          = "tcp"
+  cidr_blocks       = ["0.0.0.0/0"]
+  security_group_id = "sg-079e9d05fd359830c"
+  description       = "Allow external NodePort access for ArgoCD and apps"
+}
+
 # 4. POD IDENTITY ASSOCIATION RESOURCES (PIA)
 
 resource "aws_eks_pod_identity_association" "ebs_csi_pia" {
@@ -169,12 +191,7 @@ resource "aws_iam_openid_connect_provider" "eks_oidc_provider" {
   thumbprint_list = [data.tls_certificate.eks_oidc_tls[0].certificates[0].sha1_fingerprint]
 }
 
-
 # 6. EKS ADD-ONS (AUTO-COMPATIBLE VERSION)
-
-# Issue: "Addon Unsupported / Unavailable for Cluster Version"
-# "node-monitoring-agent" ke liye 1.35 mein version "None" aur 1.37 mein
-# InvalidParameterException aaya tha, isliye ise filhaal comment out kiya gaya hai.
 
 locals {
   eks_addons = {
@@ -193,9 +210,6 @@ locals {
     "eks-pod-identity-agent" = {
       service_account_role_arn = null
     }
-    # "node-monitoring-agent" = {
-    #   service_account_role_arn = null
-    # }
     "external-dns" = {
       service_account_role_arn = var.enable_oidc_irsa ? data.aws_iam_role.external_dns_role.arn : null
     }
